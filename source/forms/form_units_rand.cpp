@@ -656,7 +656,7 @@ void FormUnitRand::OnPGoptionsChange(wxPropertyGridEvent& event)
 	auto prop = event.GetProperty();
 	auto obj = (wxPGobj*)prop->GetClientObject();
 	if(obj)
-		obj->Update(prop);
+		obj->Update();
 }
 
 // edit level properties
@@ -670,7 +670,7 @@ void FormUnitRand::OnPGprobChange(wxPropertyGridEvent& event)
 	auto obj = (wxPGobj*)prop->GetClientObject();
 	if(obj)
 	{
-		obj->Update(prop);		
+		obj->Update();		
 		int ref_id = (double*)obj->m_data - m_probab.data();
 		if(m_auto_normalize)
 			FixProbs(ref_id);

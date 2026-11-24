@@ -2439,7 +2439,7 @@ void FormMain::OnModOptionChange(wxPropertyGridEvent& event)
 	auto obj = (wxPGobj*)prop->GetClientObject();
 	if(obj)
 	{
-		obj->Update(prop);
+		obj->Update();
 	}
 }
 

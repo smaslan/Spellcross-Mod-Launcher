@@ -1214,7 +1214,7 @@ void FormSaveEdit::OnLevelPropChange(wxPropertyGridEvent& event)
 	auto obj = (wxPGobj*)prop->GetClientObject();
 	if(obj)
 	{
-		obj->Update(prop);
+		obj->Update();
 	}		
 }
 
@@ -2041,7 +2041,7 @@ void FormSaveEdit::OnUnitPropChange(wxPropertyGridEvent& event)
 	auto obj = (wxPGobj*)prop->GetClientObject();
 	if(obj)
 	{
-		obj->Update(prop);
+		obj->Update();
 
 		if(prop->GetName() == "type" || prop->GetName() == "level" || prop->GetName() == "xp")
 		{
@@ -2064,7 +2064,7 @@ void FormSaveEdit::OnGenericPropChange(wxPropertyGridEvent& event)
 	auto obj = (wxPGobj*)prop->GetClientObject();
 	if(obj)
 	{
-		obj->Update(prop);
+		obj->Update();
 		UpdateList();
 	}
 }
@@ -2183,7 +2183,7 @@ void FormSaveEdit::OnTerrPropChange(wxPropertyGridEvent& event)
 	auto obj = (wxPGobj*)prop->GetClientObject();
 	if(obj)
 	{
-		obj->Update(prop);
+		obj->Update();
 	}
 	else if(event.GetPropertyName() == "state")
 	{
