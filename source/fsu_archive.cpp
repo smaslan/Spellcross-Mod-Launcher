@@ -167,6 +167,9 @@ int FSUarchive::LoadFolder(std::filesystem::path dir, std::string wild_filter)
 		// sort frames
 		std::ranges::sort(unit->list, [](FSU_sprite& a, FSU_sprite& b) {return(a.name < b.name); });
 
+		// parse sprites
+		unit->ParseSprites();
+
 		// add unit to list
 		m_list.push_back(unit);
 	}
@@ -590,156 +593,175 @@ int FSUarchive::LoadResource(uint8_t *data, int rid, FSU_resource *res, LZWexpan
 
 	/*if(res->name == "OH58D")
 		i++;*/
+
+	// parse sprites
+	res->ParseSprites();
 	
-	
-	// ====== analyze sprite names ======
-	for (i = 0; i < res->tot_sprites; i++)
-		if(res->list[i].name[0] == 'F')
+	return(0);
+}
+
+
+// parse resource sprites to prepare animations/slopes/azimuth lists
+int FSU_resource::ParseSprites()
+{
+	int i,j;
+
+	// ====== analyze sprite names ======	
+	for(i = 0; i < tot_sprites; i++)
+		if(list[i].name[0] == 'F')
 			break;
-	if(i != res->tot_sprites)
+	if(i != tot_sprites)
 	{
 		// === two separate groups: movement+statical ===
 
 		// sprites in the static group (name starts with F__) - azimuths
-		res->stat.azimuths = res->tot_sprites - i;
+		stat.azimuths = tot_sprites - i;
 		// single slope only
-		res->stat.slopes = 1;
+		stat.slopes = 1;
 		// make list of standing sprites, one for each azimuth		
-		res->stat.lists[0].resize(res->stat.azimuths);
-		for(int k = 0; k < res->stat.azimuths; k++)
-			res->stat.lists[0][k] = &res->list[i + k];
+		stat.lists[0].resize(stat.azimuths);
+		for(int k = 0; k < stat.azimuths; k++)
+			stat.lists[0][k] = &list[i + k];
 		// make default fire azimuths
-		res->stat.fire_origin[0].assign(res->stat.azimuths,{0,0});
+		stat.fire_origin[0].assign(stat.azimuths,{0,0});
 		
 
 		// --- movement group ---
 		if(i > 0)
 		{
 			// count azimuths
-			char ffc = res->list[0].name[1];
+			char ffc = list[0].name[1];
 			for (j = 0; j < i; j++)
-				if(res->list[j].name[1] != ffc)
+				if(list[j].name[1] != ffc)
 					break;
 			
 			// azimuths count
-			res->anim.azimuths = j;
+			anim.azimuths = j;
 			// slopes count
-			res->anim.slopes = 0;
+			anim.slopes = 0;
 			// frames count
-			res->anim.frames = i / j;
+			anim.frames = i / j;
 			// make list of azimuths
-			res->anim.lists.resize(res->anim.azimuths);
+			anim.lists.resize(anim.azimuths);
 			// for each azimuth:
-			for (int azid = 0; azid < res->anim.azimuths; azid++)
+			for (int azid = 0; azid < anim.azimuths; azid++)
 			{
-				res->anim.lists[azid].resize(res->anim.frames);
-				for (int k=0; k < res->anim.frames; k++)
-					res->anim.lists[azid][k] = &res->list[azid + k*res->anim.azimuths];
+				anim.lists[azid].resize(anim.frames);
+				for (int k=0; k < anim.frames; k++)
+					anim.lists[azid][k] = &list[azid + k*anim.azimuths];
 			}
 			// make default fire azimuths
-			res->anim.fire_origin.assign(res->anim.azimuths,{0,0});
+			anim.fire_origin.assign(anim.azimuths,{0,0});
 		}
 		else
 		{
 			// no movement images			
-			res->anim.azimuths = 0;
-			res->anim.frames = 0;
-			res->anim.lists.clear();
+			anim.azimuths = 0;
+			anim.frames = 0;
+			anim.lists.clear();
 		}
 	}
 	else
 	{
 		// === single image group ===
 		
-		for (i = 0; i < res->tot_sprites; i++)
-			if(res->list[i].name[1] != '0')
+		for (i = 0; i < tot_sprites; i++)
+			if(list[i].name[1] != '0')
 				break;
 
-		if(res->name == "DPEKJ")
+		if(name == "DPEKJ")
 		{
 			// --- animation with single azimuth, but more slopes (hell cavallery)
 
 			// azimuths count
-			res->anim.azimuths = 0;
+			anim.azimuths = 0;
 			// slopes count
-			res->anim.slopes = 13;
+			anim.slopes = 13;
 			// frames count
-			res->anim.frames = res->tot_sprites / 13;
+			anim.frames = tot_sprites / 13;
 			// make list of azimuths
-			res->anim.lists.resize(res->anim.slopes);
+			anim.lists.resize(anim.slopes);
 			// for each azimuth:
-			for(int azid = 0; azid < res->anim.slopes; azid++)
+			for(int azid = 0; azid < anim.slopes; azid++)
 			{
-				res->anim.lists[azid].resize(res->anim.frames);
-				for(int k = 0; k < res->anim.frames; k++)
-					res->anim.lists[azid][k] = &res->list[k + azid*res->anim.frames];
+				anim.lists[azid].resize(anim.frames);
+				for(int k = 0; k < anim.frames; k++)
+					anim.lists[azid][k] = &list[k + azid*anim.frames];
 			}
 			// make default fire azimuths
-			res->anim.fire_origin.assign(res->anim.slopes,{0,0});
+			anim.fire_origin.assign(anim.slopes,{0,0});
 		}
-		else if(i != res->tot_sprites)
+		else if(i != tot_sprites)
 		{
 			// --- it's animation ---
 		
 			// count azimuths
-			char ffc = res->list[0].name[1];
+			char ffc = list[0].name[1];
 			for (j = 0; j < i; j++)
-				if(res->list[j].name[1] != ffc)
+				if(list[j].name[1] != ffc)
 					break;
 
 			// azimuths count
-			res->anim.azimuths = j;
+			anim.azimuths = j;
 			// slopes count
-			res->anim.slopes = 0;
+			anim.slopes = 0;
 			// frames count
-			res->anim.frames = res->tot_sprites / j;
+			anim.frames = tot_sprites / j;
 			// make list of azimuths
-			res->anim.lists.resize(res->anim.azimuths);
+			anim.lists.resize(anim.azimuths);
 			// for each azimuth:
-			for (int azid = 0; azid < res->anim.azimuths; azid++)
+			for (int azid = 0; azid < anim.azimuths; azid++)
 			{
-				res->anim.lists[azid].resize(res->anim.frames);
-				for (int k = 0; k < res->anim.frames; k++)
-					res->anim.lists[azid][k] = &res->list[azid + k*res->anim.azimuths];
+				anim.lists[azid].resize(anim.frames);
+				for (int k = 0; k < anim.frames; k++)
+					anim.lists[azid][k] = &list[azid + k*anim.azimuths];
 			}
 			// make default fire azimuths
-			res->anim.fire_origin.assign(res->anim.azimuths,{0,0});			
+			anim.fire_origin.assign(anim.azimuths,{0,0});			
 		}
 		else
 		{
 			// it's mechanical unit (has multiple terrain slope variants)
 
 			// count azimuths
-			char ffc = res->list[0].name[0];
+			char ffc = list[0].name[0];
 			for(j=0;j<i;j++)
-				if(res->list[j].name[0] != ffc)
+				if(list[j].name[0] != ffc)
 					break;
 
 			// sprites in the static group (name starts with F__) - azimuths
-			res->stat.azimuths = j;
+			stat.azimuths = j;
 			// single slope only
-			res->stat.slopes = res->tot_sprites / j;
+			stat.slopes = tot_sprites / j;
 			// make list of standing sprites, one for each azimuth		
-			for (int sid = 0; sid < res->stat.slopes; sid++)
+			for (int sid = 0; sid < stat.slopes; sid++)
 			{
-				res->stat.lists[sid].resize(res->stat.azimuths);
-				for(int k = 0; k < res->stat.azimuths; k++)
-					res->stat.lists[sid][k] = &res->list[k + sid*res->stat.azimuths];
+				stat.lists[sid].resize(stat.azimuths);
+				for(int k = 0; k < stat.azimuths; k++)
+					stat.lists[sid][k] = &list[k + sid*stat.azimuths];
 				// make default fire azimuths
-				res->stat.fire_origin[sid].assign(res->stat.azimuths,{0,0});
+				stat.fire_origin[sid].assign(stat.azimuths,{0,0});
 			}
 		}
 	}
-	
+
 	return(0);
 }
 
+
 // save sprite raster data to file in proper sprite format
-int FSU_sprite::SaveSprite(std::filesystem::path path, std::vector<uint8_t> &buffer, int x_buf_size, int x_offset, int y_offset, uint8_t shadow_index)
+int FSU_sprite::SaveSprite(std::filesystem::path path, std::vector<uint8_t> &buffer, int x_buf_size, int x_offset, int y_offset, uint8_t shadow_index, bool crop_x, std::string *errstr)
 {
+	if(errstr)
+		*errstr = string_format("");
+
 	int y_buf_size = buffer.size() / x_buf_size;
 	if(y_buf_size*x_buf_size != buffer.size())
+	{
+		if(errstr)
+			*errstr = "Invalid buffer size!";
 		return(1);
+	}
 
 	std::vector<uint8_t> sprite;
 	sprite.resize(buffer.size()*4);
@@ -755,7 +777,7 @@ int FSU_sprite::SaveSprite(std::filesystem::path path, std::vector<uint8_t> &buf
 	for(int y = 0; y < y_buf_size; y++)
 	{		
 		uint8_t* p_last = data;
-		uint16_t *p_x_offset = (uint16_t*)data; data += sizeof(uint16_t);
+		int16_t *p_x_offset = (int16_t*)data; data += sizeof(int16_t);
 		uint8_t* p_full_count = (uint8_t*)data; data += sizeof(uint8_t);
 		uint8_t* p_part_count = (uint8_t*)data; data += sizeof(uint8_t);
 		uint8_t* p_last_empty = data;
@@ -774,12 +796,15 @@ int FSU_sprite::SaveSprite(std::filesystem::path path, std::vector<uint8_t> &buf
 			auto pix = buf[x + y*x_buf_size];
 			if(pix)
 			{
-				// first non-empty row
-				if(y_min < 0)
-					y_min = y;
-				// first non-empty pixel
-				if(x_min < 0)
-					x_min = x;								
+				if(x + x_offset >= 0 || !crop_x)
+				{
+					// first non-empty row
+					if(y_min < 0)
+						y_min = y;
+					// first non-empty pixel
+					if(x_min < 0)
+						x_min = x;
+				}
 			}
 			if(x_min >= 0)
 			{
@@ -830,7 +855,14 @@ int FSU_sprite::SaveSprite(std::filesystem::path path, std::vector<uint8_t> &buf
 		if(y_min < 0)
 			continue;
 		// put line header
-		*p_x_offset = max(x_min,0) + x_offset;
+		//*p_x_offset = max(x_min,0) + x_offset;
+		*p_x_offset = x_min + x_offset;
+		if(*p_x_offset < 0 && x_min >= 0)
+		{
+			if(errstr)
+				*errstr = string_format("Row %d x-offset < 0! You can use crop_x option to adjust.", y);
+			return(1); // invalid x-offset
+		}
 		*p_full_count = full_count;
 		*p_part_count = part_count;		
 		if(x_min >= 0)
@@ -850,20 +882,32 @@ int FSU_sprite::SaveSprite(std::filesystem::path path, std::vector<uint8_t> &buf
 
 	// empty sprite?
 	if(y_min < 0)
+	{
+		if(errstr)
+			*errstr = "Empty sprite data not allowed!";
 		return(1);
+	}
 
 	// try compress
 	std::vector<uint8_t> lz_data;
 	LZspell* lz = new LZspell(sprite.data(),sprite.size(),lz_data);
 	delete lz;
 	if(lz_data.empty())
+	{
+		if(errstr)
+			*errstr = "Failed to compress sprite data!";
 		return(1);
+	}
 
 	// rather check if it compressed ok...
 	LZWexpand lze(100000);
 	auto lz_dec = lze.Decode(lz_data.data(),lz_data.data() + lz_data.size());
 	if(sprite != lz_dec)
+	{
+		if(errstr)
+			*errstr = "Failed to decode-check of compressed sprite data!";
 		return(1);
+	}
 
 	// try save result
 	return(savedata(path, lz_data));

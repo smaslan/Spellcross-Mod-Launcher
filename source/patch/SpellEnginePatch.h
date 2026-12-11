@@ -2,13 +2,13 @@
 
 /**
  * =================================================================================================
- * Spellcross Engine Patch V1.25 - C++ Integration Module
+ * Spellcross Engine Patch V1.30 (Modules 1 to 10 - Integrated Telemetry Debug)
  * =================================================================================================
  * Compatibility: SPELCROS.EXE (1,632,112 bytes)
  * Architecture: x86 / DOS / DOS4GW / LE (Linear Executable)
- * Author: HonzaQ & AI Assistant (2026-10-27)
+ * Author: HonzaQ & AI Assistant (2026-12-05)
  *
- * This module applies the complete unified engine modifications (Modules 1 to 7):
+ * This module applies the complete unified engine modifications (Modules 1 to 10):
  *   1. Extended limits V1.0:
  *      - Extended unit limits (90 -> 127 units)
  *      - Extended sound definitions (A_SOUNDS: 90 -> 127, Z_SOUNDS: 48 -> 80, H_SOUNDS: 28 -> 50)
@@ -43,16 +43,37 @@
  *      - 132-byte PIC code cave at VA 0x000E62A0 (file offset 0x00114EA0)
  *      - Dynamically recalculates average player army level, applies game difficulty (-1/0/+2),
  *        clamps to 0..12, writes to DAT_0066fd50 and raises spawned unit level [ebp-0x18] if lower.
- *   7. Tactical Turn Counter & Event System (Modul 7):
- *      - 1,835-byte 100% Position-Independent Code (PIC) cave at VA 0x000E6340 (file offset 0x00114F40)
+ *   7. Tactical Turn Counter & Extended Event System (Modul 7 - V1.30):
+ *      - 2,114-byte 100% Position-Independent Code (PIC) cave at VA 0x000E6340 (file offset 0x00114F40)
  *      - 10 fixup-free hooks in tactical engine (parsing, victory evaluation, triggers, tooltip)
  *      - TimeLimit = N in [MissionData] enforces mission turn limit (defeat if turns exceeded)
  *      - AddMissionObjective(SurviveTurns, N, "Desc") (Type 7 victory condition)
  *      - AddMissionObjective(TimeLimit, N, "Desc") (Type 8 objective condition)
  *      - AddSpecialEvent(Turn, turn, id, chance) (Type 4 turn-arrival event trigger)
+ *      - AddSpecialEvent(OnKill, slot, id, chance_or_delay) (Type 5 enemy kill trigger, slots 50..99)
+ *      - AddSpecialEvent(EnemiesRemaining, count, id, chance_or_delay) (Type 6 alive enemies <= count trigger)
  *      - AddSpecialEvent(SeePlace, tile, id, 100+N) (delayed event trigger by N turns)
+ *      - 2-phase camera pan handling (ret == 2 -> [ebp-0x104]=1) & tactical screen/minimap redraw ([ebp-0xac]=1)
  *      - Interactive End Turn button tooltip: "Konec kola (5/25)" or "Konec kola (5)"
  *      - Global BSS variable DAT_time_limit at VA 0x00855000 (Obj3 + 0x5ea314)
+ *   8. Data-Driven Stain Selection & Custom FZx/FMx Stain Loader (Modul 8 - V1.30):
+ *      - 555-byte 100% PIC Code Cave 2 at VA 0x000E6B90..0x000E6DBB (file offset 0x00115790, 145 insns)
+ *      - Hook S1 at VA 0x0007D072 (6 bytes): reads 3-bit stain mode from JEDNOTKY.DEF +0x48 mask 0x70
+ *        (0=original 0x3A, 1=none, 2=FLx, 3=FKx, 4=FZx green, 5=FMx blue, 6..7=reserved/none)
+ *      - Hook S2 at VA 0x00084214 (5 bytes): non-fatally loads 34 FZx (Obj3 + 0x855010) and
+ *        34 FMx (Obj3 + 0x8550A0) stain sprites from active environment .FS archive
+ *   9. Strategic ChangeMission() Visibility Fix (Modul 9 - Variant A):
+ *      - 1-byte in-place fix in advance_strategic_campaign_turn at VA 0x0004CC38 (file offset 0x0007B83B):
+ *        test byte ptr [eax + 0x77], 0x09 -> 0x02 (f6 40 77 09 -> f6 40 77 02)
+ *      - Allows ChangeMission() on revealed/frontline territories while still protecting player-owned ones (Bit 1)
+ *  10. Telemetry & Tactical Map Monitor (Modul 10 - V1.35/V1.36-Debug isolated in Area A):
+ *      - Primary Telemetry Cave (Area A): VA 0x000DE836..0x000DED8A (1,364 / 1,430 B, 0 LE fixups)
+ *      - Secondary Snapshot, Hook T6 & Map Name Cave (Area A): VA 0x000D4396..0x000D447D (231 / 432 B, 0 LE fixups)
+ *        with 1-byte 'ret' (0xC3) safety guard at VA 0x000D4395
+ *      - 13 fixup-free hooks (T0..T9b) including T1 (0x017BD1 -> 0x0E6980), T7a (0x0E67CE), T7b (0x0E6817)
+ *      - Map Name Broadcast (EVT_MAP_NAME = 0x0C) from Obj3 + 0x652E5B ([EBX + 0x3E816F]) in Hook T0
+ *      - End-of-AI-Turn strategic order re-evaluation (reason = 2) & true portal array telemetry
+ *      - Telemetry BSS safely isolated at Obj3 + 0x855200..0x855223 (zero overlap with Module 8 FZx/FMx)
  * =================================================================================================
  */
 
@@ -127,14 +148,17 @@ void Patch_Convoy_Slot49(std::vector<uint8_t>& exe);
 void Patch_Defense_Bypass_Flags(std::vector<uint8_t>& exe);
 void Patch_Spawn_Level_Fix(std::vector<uint8_t>& exe);
 void Patch_Tactical_Turn_Timer(std::vector<uint8_t>& exe);
+void Patch_Stain_Selection_And_Custom_Stains_Loader(std::vector<uint8_t>& exe);
+void Patch_ChangeMission_Visibility_Fix(std::vector<uint8_t>& exe);
+void Patch_Telemetry_Debug(std::vector<uint8_t>& exe);
 
 /**
- * @brief Checks if the executable has already been patched with Engine Patch V1.25.
+ * @brief Checks if the executable has already been patched with Engine Patch V1.30.
  */
 bool IsSpellcrossEnginePatched(const std::vector<uint8_t>& exe_vector);
 
 /**
- * @brief Applies the complete Spellcross Engine Patch V1.25 to the SPELCROS.EXE vector.
+ * @brief Applies the complete Spellcross Engine Patch V1.30 to the SPELCROS.EXE vector.
  * @param exe_vector Vector containing loaded SPELCROS.EXE bytes.
  * @param error_msg Optional pointer to string receiving error description on failure.
  * @return true on success, false on failure.

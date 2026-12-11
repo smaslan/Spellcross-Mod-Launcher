@@ -2272,8 +2272,64 @@ int SpellMod::ModUpgoups(SpellArchive *arch, std::vector<std::string> par, std::
 
 
 
+// mod unit walk animations to reverse direction
+int SpellMod::UnitsMoonwalk(SpellUnits *units, SpellArchive* fsu)
+{
+    if(!units || !fsu || !fsu->m_fsu)
+        return(1);      
+
+    for(auto &gr: fsu->m_fsu->m_list)
+        for(auto &spr: gr->list)
+            spr.user = 0;
+
+    // for each unit
+    for(auto &unit: units->GetUnits())
+    {
+        if(!unit->isWalk())
+            continue;
+
+        auto gr = fsu->m_fsu->GetResource(unit->gra);
+        if(!gr)
+            continue;
+
+        bool troll = false;
+        if(unit->type_id == 97)
+            troll = true;
+            
+        
+        if(gr->stat.slopes != 1 || gr->stat.azimuths != 16)
+            continue;        
+        if(gr->anim.slopes != 0 || gr->anim.azimuths != 8)
+            continue;
 
 
+        // rotate statics
+        /*for(auto &spr: gr->list)
+        {
+            if(spr.name.size() != 3)
+                continue;
+            if(!wildcmp("F0?",spr.name) || spr.user)
+                continue;
+            spr.name[2] = num2hex((hex2num(spr.name[2]) + 8) % 16);
+            spr.user = 1;
+        }*/
+
+        // rotate anims
+        for(auto &spr: gr->list)
+        {
+            if(spr.name.size() != 3)
+                continue;
+            if(!wildcmp("0??",spr.name) || spr.user)
+                continue;
+            spr.name[2] = num2hex((hex2num(spr.name[2]) + 8) % 16);
+            spr.user = 1;
+        }                        
+
+        continue;
+    }
+
+    return(0);
+}
 
 
 
@@ -2392,6 +2448,7 @@ int SpellMod::BuildMod(Config& config, bool allow_restore)
         
         bool glob_replace = 0;
         bool is_optional = false;
+        bool units_moonwalk = false;
         std::map<int,int> swap_map_units_list;
         std::string convert_target = "";
 
@@ -2632,6 +2689,22 @@ int SpellMod::BuildMod(Config& config, bool allow_restore)
                         PrintConsole("failed! Line %d: \"%s\" command processing error: %s.\n",cmd.m_line,cmd.m_raw,m_last_error);
                         return(1);
                     }
+                }
+                else if(var_name == "unitsmoonwalk")
+                {
+                    // reverse walk direction for units
+                    //   unitsmoonwalk()
+                    if(!is_common)
+                    {
+                        PrintConsole("failed! Line %d: %s() command must be placed in COMMON.FS archive.\n",cmd.m_line,var_name);
+                        return(1);
+                    }
+                    if(par_list.size())
+                    {
+                        PrintConsole("failed! Line %d: %s() command must have no parameters.\n",cmd.m_line,var_name);
+                        return(1);
+                    }
+                    units_moonwalk = true;
                 }
                 else if(var_name == "upgroups")
                 {
@@ -2906,7 +2979,8 @@ int SpellMod::BuildMod(Config& config, bool allow_restore)
                 !convert_target.empty() ||
                 config.no_night_vission ||
                 config.trees_rand ||
-                config.check_maps
+                config.check_maps ||
+                units_moonwalk
             ))
         {
             
@@ -2959,6 +3033,23 @@ int SpellMod::BuildMod(Config& config, bool allow_restore)
                 if(arch->AddFile(data,"JEDNOTKY.DEF",true))
                 {
                     PrintConsole("failed! Conversion of JEDNOTKY.DEF to desired language format %s in COMMON.FS.\n",convert_target);
+                    return(1);
+                }
+            }
+
+            // apply units moonwalk?
+            if(units_moonwalk)
+            {
+                // load UNITS.FSU
+                SpellArchive *fsu = GetArchiveByName("UNITS.FSU");
+                if(!fsu)
+                {
+                    PrintConsole("failed! Loading UNITS.FSU source data failed in unitsmoonwalk() command!\n");
+                    return(1);
+                }
+                if(UnitsMoonwalk(units.get(), fsu))
+                {
+                    PrintConsole("failed! unitsmoonwalk() command failed!\n");
                     return(1);
                 }
             }

@@ -1199,7 +1199,7 @@ void FormMain::OnPatchExe(wxCommandEvent& event)
 // game patcher
 void FormMain::OnPatchInfo(wxCommandEvent& event)
 {
-	auto path = GetExecutableDir() / "data" / "PATCH_NOTE_V1.25.txt";
+	auto path = GetExecutableDir() / "data" / "PATCH_NOTE_V1.30.txt";
 	if(std::filesystem::exists(path))	
 		EditFile(path, true);
 }

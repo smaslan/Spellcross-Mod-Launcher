@@ -33,11 +33,12 @@ public:
 	std::vector<uint8_t> data;
 	int len;
 	bool not_decoded;
+	int user; // generic user parameter
 
 	FSU_sprite();
 	~FSU_sprite();
 	void Render(uint8_t* buffer, uint8_t* buf_end, int buf_x_pos, int buf_y_pos, int buf_x_size, uint8_t* shadow_filter,uint8_t* filter=NULL,int zoom=1);
-	static int SaveSprite(std::filesystem::path path,std::vector<uint8_t>& buffer,int x_buf_size,int x_offset=0,int y_offset=0,uint8_t shadow_index=0xFD);
+	static int SaveSprite(std::filesystem::path path,std::vector<uint8_t>& buffer,int x_buf_size,int x_offset=0,int y_offset=0,uint8_t shadow_index=0xFD, bool crop_x=false, std::string *errstr=NULL);
 };
 
 class FSU_resource
@@ -89,6 +90,7 @@ public:
 		Txy fire_center;
 	} anim;	
 
+	int ParseSprites();
 	FSU_sprite* GetSprite(const char* name);
 	void SortSprites();
 	Txy GetStatFireOriginMean(int slope);
@@ -107,6 +109,9 @@ public:
 
 class FSUarchive{	
 	public:
+		// graphics resource list
+		std::vector<FSU_resource*> m_list;
+
 		int xmin;
 		int xmax;
 		int ymin;
@@ -144,9 +149,7 @@ class FSUarchive{
 		std::map<int,std::string> GetResourceMap();
 
 	private:
-		// graphics resource list
-		std::vector<FSU_resource*> m_list;
-
+		
 		int LoadResource(uint8_t* data,int rid,FSU_resource* res,LZWexpand* delz);
 		int LoadResourceGroup(uint8_t* data,int first,int count,int step,std::vector<FSU_resource*>* list,Options options=Options::NONE,std::function<void(std::string)> status_item=NULL);
 		

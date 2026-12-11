@@ -213,6 +213,7 @@ private:
 
     int ConvertVideoNames(std::string& def,bool eng_to_cz=true);
     int ModUpgoups(SpellArchive* arch, std::vector<std::string> par, std::string def_name="UPGROUPS.DEF");
+    int UnitsMoonwalk(SpellUnits *units, SpellArchive* fsu);
 
     int GetClass(std::string def,std::string class_name,SpellModCmdList& commands);     
     SpellArchive *GetArchive(SpellModPath &path);
