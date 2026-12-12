@@ -1514,7 +1514,7 @@ int SpellSaveBigMap::SortUnits(bool remove_gaps,bool separate,bool by_types,bool
 
         std::vector<bool> used(temp.size(), false);
         std::vector<bool> used_com(commanders.size(),false);
-        for(int unit_type = 0; unit_type < 90; unit_type++)
+        for(int unit_type = 0; unit_type < 127; unit_type++)
         {
             for(int uid = 0; uid < temp.size(); uid++)
             {
