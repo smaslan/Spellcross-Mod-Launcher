@@ -134,6 +134,8 @@ Also, you can star my project here on GitHub if you like to help me out on a way
 - [V1.52, 10th November 2026 (7zip file)](./builds/Spellcross-Mod-Launcher-V1.52.7z)
   - Trees randomizer now excludes also auto-save missions so it should not cause random sprites mess.
   - Save game editor now allows editing neighboring territories mask (SSD).
+- [V1.53, 12th December 2026 (7zip file)](./builds/Spellcross-Mod-Launcher-V1.53.7z)
+  - add new game engine patch HonzaQ V1.30 (careful, not fully tested, make backups!):
 
 
 ## Usage
