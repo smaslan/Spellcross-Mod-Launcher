@@ -36,6 +36,7 @@ public:
         EN_HONZAQ_V120, // HonzaQ patch V1.20
         EN_HONZAQ_V125, // HonzaQ patch V1.25
         EN_HONZAQ_V130, // HonzaQ patch V1.30
+        EN_HONZAQ_V131, // HonzaQ patch V1.31
         CZ_100, // 1.00
         CZ_106, // CZ patch 1.06
         CZ_107 // CZ patch 1.07

@@ -110,6 +110,28 @@ public:
 // PropGrid client object holding data type and pointer to linked variable
 class wxPGobj : public wxClientData
 {
+private:
+	
+	// update value applying mask if provided (for bit flags or enums within integer)
+	void UpdateWithMask(int value)
+	{
+		if(m_mask)
+		{
+			int shift = std::countr_zero(static_cast<unsigned int>(m_mask));
+			value = ((value<<shift) & m_mask) | (*(int*)m_data & ~m_mask);
+		}
+		*(int*)m_data = value;
+	}
+
+	// copy value to destination applying mask if provided (for bit flags or enums within integer)
+	void CopyWithMask(int* dest)
+	{
+		int value = *(int*)m_data;
+		if(m_mask)
+			value = (value & m_mask) | (*(int*)dest & ~m_mask);
+		*(int*)dest = value;
+	}
+
 public:
 	enum class DataType
 	{
@@ -144,16 +166,7 @@ public:
 		else if(m_type == wxPGobj::DataType::UINT)
 			*(unsigned int*)m_data = m_prop->GetValue().GetLong();
 		else if(m_type == wxPGobj::DataType::BOOL)
-		{
-			int value = m_prop->GetValue().GetBool();
-			if(m_mask)
-			{
-				auto old = *(int*)m_data;
-				int shift = std::countr_zero(static_cast<unsigned int>(m_mask));
-				value = ((value<<shift) & m_mask) | (old & ~m_mask);
-			}
-			*(int*)m_data = value;
-		}
+			UpdateWithMask(m_prop->GetValue().GetBool());
 		else if(m_type == wxPGobj::DataType::REAL)
 			*(double*)m_data = m_prop->GetValue().GetReal();
 		else if(m_type == wxPGobj::DataType::STRING)
@@ -161,16 +174,7 @@ public:
 		else if(m_type == wxPGobj::DataType::WSTRING)
 			*(std::wstring*)m_data = m_prop->GetValue().GetString();
 		else if(m_type == wxPGobj::DataType::ENUM)
-		{
-			int value = m_prop->GetValue().GetLong();
-			if(m_mask)
-			{
-				auto old = *(int*)m_data;
-				int shift = std::countr_zero(static_cast<unsigned int>(m_mask));
-				value = ((value<<shift) & m_mask) | (old & ~m_mask);
-			}
-			*(int*)m_data = value;
-		}
+			UpdateWithMask(m_prop->GetValue().GetLong());
 		else if(m_type == wxPGobj::DataType::ENUM_STR)
 		{
 			int value = m_prop->GetValue().GetLong();
@@ -222,7 +226,7 @@ public:
 		else if(m_type == wxPGobj::DataType::UINT)
 			*(unsigned int*)dest = *(unsigned int*)m_data;
 		else if(m_type == wxPGobj::DataType::BOOL)
-			*(int*)dest = *(int*)m_data;
+			CopyWithMask((int*)dest);
 		else if(m_type == wxPGobj::DataType::REAL)
 			*(double*)dest = *(double*)m_data;
 		else if(m_type == wxPGobj::DataType::STRING)
@@ -230,7 +234,7 @@ public:
 		else if(m_type == wxPGobj::DataType::WSTRING)
 			*(std::wstring*)dest = *(std::wstring*)m_data;
 		else if(m_type == wxPGobj::DataType::ENUM)
-			*(int*)dest = *(int*)m_data;
+			CopyWithMask((int*)dest);
 		else if(m_type == wxPGobj::DataType::ENUM_STR)
 			*(std::string*)dest = *(std::string*)m_data;
 		else if(m_type == wxPGobj::DataType::ARRAY)

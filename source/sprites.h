@@ -386,8 +386,8 @@ class AnimPNM
 		// void constructor
 		AnimPNM();
 		~AnimPNM();
-		int Decode(uint8_t* data, std::string name);
-		static int Encode(std::filesystem::path path,std::vector<std::unique_ptr<SpellGraphicItem>>& frames);
+		int Decode(uint8_t* data, uint8_t* data_end, std::string name);
+		static int Encode(std::filesystem::path path,std::vector<std::unique_ptr<SpellGraphicItem>>& frames,int x_offset=0,int y_offset=0);
 
 };
 

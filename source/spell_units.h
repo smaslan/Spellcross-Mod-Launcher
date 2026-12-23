@@ -367,6 +367,7 @@ public:
 	int CopyUnit(int ida,int idb,bool renum=true);
 	int CopyUnit(SpellUnitRec *unit, int pos, bool renum=true);
 	std::shared_ptr<SpellUnitRec> AddUnit(int ref_unit=-1);
+	int RemoveUnit(int unit_id=-1);
 };
 
 

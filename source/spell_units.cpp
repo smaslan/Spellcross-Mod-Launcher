@@ -1420,6 +1420,21 @@ std::shared_ptr<SpellUnitRec> SpellUnits::AddUnit(int ref_unit)
 	return(unit);
 }
 
+// remove unit (default: last unit)
+int SpellUnits::RemoveUnit(int unit_id)
+{
+	if(unit_id < 0)
+		unit_id = units.size() - 1;
+	if(unit_id < 0 || unit_id >= units.size())
+		return(1);
+	units.erase(units.begin() + unit_id);
+	for(auto &unit: units)
+	{
+		if(unit->type_id > unit_id)
+			unit->type_id--;
+	}
+	return(0);
+}
 
 #ifndef MINIMAL_SPELL_UNITS
 
