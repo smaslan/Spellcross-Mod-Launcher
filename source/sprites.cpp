@@ -17,9 +17,10 @@
 #include "spell_palette.h"
 #include "spell_filter.h"
 
-#ifndef MINIMAL_SPRITES
+#if !defined(MINIMAL_SPRITES) || defined(ENCODE_SPRITES)
 #include "spell_graphics.h"
-#include "spell_filter.h"
+#endif
+#ifndef MINIMAL_SPRITES
 #include "map.h"
 #include "spellcross.h"
 #endif
@@ -1124,7 +1125,7 @@ AnimPNM::~AnimPNM()
 }
 
 // encode frames
-#ifndef MINIMAL_SPRITES
+#if !defined(MINIMAL_SPRITES) || defined(ENCODE_SPRITES)
 int AnimPNM::Encode(std::filesystem::path path,std::vector<std::unique_ptr<SpellGraphicItem>> &frames,int x_offset,int y_offset)
 {
 	// try open file

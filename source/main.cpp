@@ -29,6 +29,7 @@ processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")*/
 
 #include <filesystem>
 #include <string>
+#include <set>
 
 #include "other.h"
 #include "log.h"
